@@ -1,0 +1,55 @@
+{
+    "schemaVersion": "2.0.0",
+    "resources": {
+        "dbus": {
+            "requiredMethods": [
+                "com.axis.HTTPConf1.VAPIXServiceAccounts1.GetCredentials"
+            ]
+        }
+    },
+    "acapPackageConf": {
+        "setup": {
+            "appName": "c17timer",
+            "friendlyName": "C17 Presenter Timer",
+            "vendor": "@VENDOR@",
+            "vendorId": "@VENDOR_ID@",
+            "version": "@VERSION@",
+            "runMode": "respawn",
+            "compatibleOsVersions": [
+                {
+                    "max": "13"
+                }
+            ]
+        },
+        "configuration": {
+            "settingPage": "index.html",
+            "reverseProxy": [
+                {
+                    "apiPath": "admin",
+                    "target": "http://localhost:2017",
+                    "access": "admin"
+                },
+                {
+                    "apiPath": "op",
+                    "target": "http://localhost:2017",
+                    "access": "operator"
+                },
+                {
+                    "apiPath": "view",
+                    "target": "http://localhost:2017",
+                    "access": "viewer"
+                },
+                {
+                    "apiPath": "voice",
+                    "target": "ws://localhost:2017",
+                    "access": "operator"
+                },
+                {
+                    "apiPath": "public",
+                    "target": "http://localhost:2017",
+                    "access": "anonymous"
+                }
+            ]
+        }
+    }
+}

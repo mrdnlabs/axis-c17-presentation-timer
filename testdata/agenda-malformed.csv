@@ -1,0 +1,7 @@
+start,end,title,presenter,type
+08:30,08:45,Welcome,Avery Lindqvist,talk
+08:45,08:45,Zero-length slot,Jordan Okafor,talk
+09:30,09:15,Ends before it starts,Mark Reyes,talk
+9.45,10:00,Bad time format,,qa
+10:00,10:15,,,break
+08:40,09:00,Overlaps the welcome,Priya Natarajan,workshop

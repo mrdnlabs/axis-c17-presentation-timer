@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Setup · C17 Presenter Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="static/shared/tokens.css">
+<link rel="stylesheet" href="static/shared/app.css">
+<link rel="stylesheet" href="static/admin/admin.css">
+<script type="module" src="static/admin/admin.js"></script>
+</head>
+<body>
+<header class="appbar adm-bar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>C17 Presenter Timer · Setup</div>
+  <nav class="adm-links" aria-label="Other pages">
+    <a href="../op/" target="_blank" rel="noopener">Moderator ↗</a>
+    <a href="room" target="_blank" rel="noopener">Room view ↗</a>
+    <a href="api/template.csv" download>CSV template</a>
+    <a href="api/export.csv" download>Export agenda (CSV)</a>
+  </nav>
+  <div class="grow"></div>
+  <span id="conn"></span>
+</header>
+<main class="adm" id="adm">
+  <p class="bootmsg" id="boot" role="status">Loading settings…</p>
+  <nav class="toc" aria-label="Sections" id="toc" hidden>
+    <a href="#s-show">Show</a><a href="#s-event">Event</a><a href="#s-cues">Cues</a><a href="#s-display">Display</a><a href="#s-light">Light</a><a href="#s-audio">Audio</a><a href="#s-voice">Voice</a><a href="#s-room">Room view</a><a href="#s-device">Device</a><a href="#s-audit">Audit</a>
+  </nav>
+  <section class="panel" id="s-show" aria-labelledby="h-show" hidden></section>
+  <section class="panel" id="s-event" aria-labelledby="h-event" hidden></section>
+  <section class="panel" id="s-cues" aria-labelledby="h-cues" hidden></section>
+  <section class="panel" id="s-display" aria-labelledby="h-display" hidden></section>
+  <section class="panel" id="s-light" aria-labelledby="h-light" hidden></section>
+  <section class="panel" id="s-audio" aria-labelledby="h-audio" hidden></section>
+  <section class="panel" id="s-voice" aria-labelledby="h-voice" hidden></section>
+  <section class="panel" id="s-room" aria-labelledby="h-room" hidden></section>
+  <section class="panel" id="s-device" aria-labelledby="h-device" hidden></section>
+  <section class="panel" id="s-audit" aria-labelledby="h-audit" hidden></section>
+</main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div id="sr" class="sr" aria-live="assertive"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+</body>
+</html>

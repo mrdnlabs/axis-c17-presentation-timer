@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Room view · C17 Presenter Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="static/shared/tokens.css">
+<link rel="stylesheet" href="static/shared/app.css">
+<link rel="stylesheet" href="static/room/room.css">
+<script type="module" src="static/room/room.js"></script>
+</head>
+<body class="roompage">
+<main class="rstage" aria-label="Room view: now, up next and later today">
+  <div class="pcanvas" id="canvas"><div class="p-body"><div class="p-main"><div class="p-now"><div class="p-label">Room view</div><div class="p-big">Connecting…</div></div></div></div></div>
+</main>
+<button type="button" class="btn fsbtn" id="fs" title="Fullscreen (F)">
+  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fsLabel">Fullscreen</span>
+</button>
+<div id="sr" class="sr" aria-live="polite"></div>
+</body>
+</html>

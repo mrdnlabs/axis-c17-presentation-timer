@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d1014">
+<title>Moderator · C17 Presenter Timer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="static/shared/tokens.css">
+<link rel="stylesheet" href="static/shared/app.css">
+<link rel="stylesheet" href="static/moderator/moderator.css">
+<script type="module" src="static/moderator/moderator.js"></script>
+</head>
+<body>
+<main>
+  <div id="desk" class="dk" hidden></div>
+  <div id="phone" class="phone" hidden></div>
+  <p id="boot" class="bootmsg" role="status">Connecting to the timer…</p>
+</main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div id="sr" class="sr" aria-live="assertive"></div>
+<div class="dbadge num" id="dbadge" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+</body>
+</html>

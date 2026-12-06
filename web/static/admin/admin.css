@@ -1,0 +1,55 @@
+/* Setup (admin) page: settings, device capabilities, output tests, audit log. */
+.bootmsg { padding: 32px; color: var(--c-ink-2); }
+.appbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px max(16px, 2vw); background: var(--c-surface-1); border-bottom: 1px solid var(--c-line); position: sticky; top: 0; z-index: var(--z-bar); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: var(--weight-bold); font-size: var(--text-lg); }
+.mark { width: 30px; height: 12px; border-radius: 3px; background: #000; border: 2px solid var(--c-ink-2); position: relative; flex: none; }
+.mark::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -6px; height: 2px; border-radius: 2px; background: var(--led-green-dim); }
+.adm-links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--text-sm); }
+.adm-links a { min-height: 32px; display: inline-flex; align-items: center; }
+.adm { max-width: 1180px; margin: 0 auto; padding: 16px max(16px, 2vw) 48px; display: grid; gap: 16px; }
+.toc { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--text-sm); padding: 4px 2px; }
+.toc a { min-height: 32px; display: inline-flex; align-items: center; }
+.adm .panel { padding: 16px 18px; scroll-margin-top: 76px; }
+.adm .panel > h2 { font-size: var(--text-xl); margin-bottom: 4px; }
+.adm .panel > h2 .chip { font-size: var(--text-xs); }
+.lead { color: var(--c-ink-2); font-size: var(--text-sm); margin-bottom: 8px; max-width: 80ch; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 16px; align-items: end; margin-top: 10px; }
+.subh { font-size: var(--text-md); font-weight: 700; margin-top: 16px; }
+.savebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--c-line); }
+.savebar .status { font-size: var(--text-sm); font-weight: 600; }
+.savebar .status.dirty { color: var(--c-warn); }
+.savebar .status.ok { color: var(--c-ok); }
+.problems { margin: 8px 0 0; padding-left: 18px; color: var(--c-danger); font-size: var(--text-sm); font-weight: 600; }
+.problems:empty { display: none; }
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.tbl th { text-align: left; font-weight: 600; color: var(--c-ink-2); font-size: var(--text-xs); padding: 6px 8px; border-bottom: 1px solid var(--c-line-strong); white-space: nowrap; }
+.tbl td { padding: 6px 8px; border-bottom: 1px solid var(--c-line); vertical-align: middle; }
+.tbl td.t { white-space: nowrap; font-feature-settings: var(--font-num-features); }
+.tbl td.t .xbtn { display: inline-grid; vertical-align: middle; }
+.tbl .inp { min-height: 40px; }
+.tbl input[type=number].inp { width: 96px; }
+.tblwrap { overflow: auto; margin-top: 8px; }
+.tblwrap.tall { max-height: 520px; }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; font-size: var(--text-sm); margin-top: 8px; }
+.kv dt { color: var(--c-ink-2); }
+.kv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.swatch { display: inline-flex; align-items: center; justify-content: center; min-width: 96px; min-height: 40px; border-radius: var(--radius-sm); border: 1px solid var(--c-line-strong); font-weight: 800; font-feature-settings: var(--font-num-features); }
+.tests { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.warnbox { margin-top: 10px; }
+.keyrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.keyrow .field { flex: 1 1 280px; }
+.lvl { font-weight: 700; }
+.muted-cell { color: var(--c-ink-3); }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+/* Brightness sliders (display level 1–7, light brightness per level). */
+.slide { display: flex; align-items: center; gap: 10px; min-width: 170px; min-height: 40px; }
+.range { flex: 1 1 auto; min-width: 110px; min-height: 32px; margin: 0; accent-color: var(--c-accent); cursor: pointer; }
+.range:disabled { opacity: .45; cursor: not-allowed; }
+.slide output { min-width: 1.2ch; font-weight: 700; color: var(--c-ink); font-feature-settings: var(--font-num-features); }
+.slide .end { font-size: var(--text-xs); color: var(--c-ink-2); }
+.field output { font-weight: 700; color: var(--c-ink); }
+.hint.bad { color: var(--c-danger); font-weight: 600; }
+.hint.bad:empty { display: none; }
+@media (max-width: 700px) {
+  .adm-links { width: 100%; }
+}

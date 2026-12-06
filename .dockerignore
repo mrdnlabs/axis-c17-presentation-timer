@@ -1,0 +1,13 @@
+*.eap
+*.o
+*.log
+.env
+.env.*
+.git
+dist
+bin
+localdata
+dev-data
+spike-reports
+learnings
+design

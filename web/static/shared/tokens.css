@@ -1,0 +1,250 @@
+/*
+ * C17 Presenter Timer: design tokens
+ * ------------------------------------------------------------------
+ * Custom properties only. No selectors other than :root, no imports,
+ * no fonts, no dependencies. The production moderator, projector and
+ * presenter-preview UIs import this file verbatim; the design
+ * prototype (prototype.html) inlines the same text.
+ *
+ * Theme: dark by default (a dim meeting room, a moderator at a side
+ * table). Every text/background pair below meets WCAG 2.2 AA
+ * (4.5:1 for text, 3:1 for large text and UI parts); the measured
+ * ratio is noted next to each ink.
+ *
+ * Signalling rule: colour reinforces, it never carries meaning alone.
+ * Every state colour is paired in the UI with an icon and a word
+ * (LIVE, PREVIEW, TIME, Disarmed, Reconnecting...).
+ *
+ * Naming: --c-*   colour          --text-*  type size
+ *         --space-* spacing       --radius-* corner radius
+ *         --shadow-* elevation    --z-*     stacking layer
+ *         --focus-* focus ring    --dur-* / --ease-*  motion
+ *         --touch-* target sizes  --tl-*    timeline geometry
+ *         --proj-* projector      --c17-* / --led-*  presenter device
+ */
+
+:root {
+  /* ================================================================
+   * 1. Neutrals: ground, surfaces, lines, inks
+   * ================================================================ */
+  --c-bg: #0d1014;            /* page ground */
+  --c-surface-1: #141920;     /* panels, side panel, app bar */
+  --c-surface-2: #1b2129;     /* cards, inputs, timeline lane */
+  --c-surface-3: #232b35;     /* raised: hover, menus, dialogs */
+  --c-line: #2c3542;          /* hairlines, card borders */
+  --c-line-strong: #46525f;   /* input borders, dividers that must be seen (3:1 on bg) */
+  --c-ink: #eef2f6;           /* primary text: 16.9:1 on bg */
+  --c-ink-2: #b8c1cc;         /* secondary text: 10.5:1 on bg, 7.9:1 on surface-3 */
+  --c-ink-3: #8e99a6;         /* tertiary/meta text: 6.6:1 on bg, 4.9:1 on surface-3 (floor) */
+  --c-ink-inverse: #0d1014;   /* text on light fills */
+
+  /* ================================================================
+   * 2. Interactive accent and selection
+   *    One blue for "you can act on this" and "this is selected".
+   * ================================================================ */
+  --c-accent: #4c9dff;        /* primary buttons, selected endpoint fill */
+  --c-accent-strong: #1f6fd6; /* pressed / solid button with white text (4.9:1) */
+  --c-accent-ink: #04111f;    /* text on --c-accent: 6.9:1 */
+  --c-accent-text: #7db8ff;   /* accent-coloured text on dark: 9.2:1 on bg */
+  --c-accent-tint: rgba(76, 157, 255, 0.16); /* selected rows, hover wash */
+  --c-select: var(--c-accent);          /* selected handle/body */
+  --c-select-ink: var(--c-accent-ink);
+  --c-select-pending: #9fcbff;          /* "added by Shift following" dashed outline, not yet accepted */
+
+  /* ================================================================
+   * 3. Live versus preview
+   *    LIVE  = what the room and presenter see now. Solid fills, red tally.
+   *    PREVIEW = a proposal nobody sees yet. Violet hatching + the words
+   *              "PREVIEW, not live". Never solid, never red.
+   * ================================================================ */
+  --c-live: #ff4d4d;          /* now-line, LIVE tally dot (5.8:1 on bg as a UI part) */
+  --c-live-bg: #c42727;       /* LIVE pill fill; white text 5.7:1 */
+  --c-live-ink: #ffffff;
+  --c-live-text: #ff7b7b;     /* red text on dark: 7.6:1 */
+  --c-preview: #b48cff;       /* ghost borders, PREVIEW banner fill */
+  --c-preview-ink: #170b2e;   /* text on --c-preview: 7.2:1 */
+  --c-preview-text: #c9a8ff;  /* violet text on dark: 9.6:1 */
+  --c-preview-tint: #2a2140;  /* preview panel ground; --c-ink on it 13.4:1 */
+  --hatch-preview: repeating-linear-gradient(135deg, rgba(180, 140, 255, 0.34) 0 6px, rgba(180, 140, 255, 0.10) 6px 12px);
+  --hatch-danger: repeating-linear-gradient(135deg, rgba(255, 92, 92, 0.38) 0 6px, rgba(255, 92, 92, 0.12) 6px 12px);
+
+  /* ================================================================
+   * 4. Status (always with icon + text)
+   * ================================================================ */
+  --c-ok: #4fd48d;            /* Display OK, Connected: 10.1:1 on bg */
+  --c-ok-tint: rgba(79, 212, 141, 0.14);
+  --c-warn: #ffb84d;          /* Reconnecting, light retrying, <= 5 min: 11.1:1 on bg */
+  --c-warn-tint: rgba(255, 184, 77, 0.14);
+  --c-danger: #ff8a80;        /* conflicts, shortened slots, invalid edits: 7.1:1 on surface-2 */
+  --c-danger-line: #ff5c5c;   /* conflict outlines */
+  --c-danger-tint: rgba(255, 92, 92, 0.14);
+  --c-off: #8e99a6;           /* Voice offline, Audio muted, idle: neutral, not alarming */
+  --c-off-tint: rgba(142, 153, 166, 0.14);
+
+  /* Show arming. Disarmed = rehearsal-safe; it must never look live. */
+  --c-disarmed: #a9b4c0;      /* 9.1:1 on bg */
+  --hatch-disarmed: repeating-linear-gradient(135deg, rgba(169, 180, 192, 0.12) 0 10px, rgba(169, 180, 192, 0.03) 10px 20px);
+  --hatch-stale: repeating-linear-gradient(135deg, rgba(255, 184, 77, 0.10) 0 14px, transparent 14px 28px);
+
+  /* ================================================================
+   * 5. Slot types (block grounds on the timeline; type is also
+   *    written as a word/icon, so these may be subtle)
+   * ================================================================ */
+  --c-type-talk: #1c2532;
+  --c-type-break: #18282a;
+  --c-type-qa: #231f35;
+  --c-type-other: #222830;
+  --c-slot-done: #161b21;     /* completed slot ground, with lock icon */
+
+  /* ================================================================
+   * 6. Typography: system stack only (no web fonts on the LAN)
+   * ================================================================ */
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-num-features: "tnum" 1, "lnum" 1; /* use with font-feature-settings for every clock/time */
+
+  --text-xs: 13px;            /* floor: chips, captions. Nothing smaller anywhere. */
+  --text-sm: 14px;            /* meta lines, table cells */
+  --text-md: 16px;            /* body, inputs (16px stops iOS zoom) */
+  --text-lg: 18px;            /* button labels, list titles */
+  --text-xl: 22px;            /* card titles: current slot */
+  --text-2xl: 28px;           /* section titles */
+  --text-3xl: 40px;           /* mobile countdown */
+  --text-4xl: 64px;           /* desktop countdown */
+
+  --leading-tight: 1.08;
+  --leading-snug: 1.25;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.02em;  /* large figures and titles only */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+
+  /* ================================================================
+   * 7. Spacing (4 px base)
+   * ================================================================ */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --space-9: 64px;
+
+  /* ================================================================
+   * 8. Radii
+   * ================================================================ */
+  --radius-xs: 4px;           /* handles, chips inside blocks */
+  --radius-sm: 6px;           /* timeline blocks, inputs */
+  --radius-md: 10px;          /* buttons, cards */
+  --radius-lg: 16px;          /* sheets, dialogs */
+  --radius-xl: 28px;          /* phone frame preview only */
+  --radius-pill: 999px;       /* status chips */
+
+  /* ================================================================
+   * 9. Elevation (dark UI: shadows are subtle, borders do the work)
+   * ================================================================ */
+  --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.45);
+  --shadow-2: 0 6px 18px rgba(0, 0, 0, 0.40);
+  --shadow-3: 0 18px 48px rgba(0, 0, 0, 0.60);   /* dialogs, toasts */
+
+  /* ================================================================
+   * 10. Stacking layers
+   * ================================================================ */
+  --z-base: 0;
+  --z-block: 1;               /* committed timeline blocks */
+  --z-handle: 2;              /* start/end handles above their block body */
+  --z-ghost: 5;               /* preview ghosts above committed blocks */
+  --z-nowline: 6;             /* red now-line above everything in the lane */
+  --z-drag-badge: 8;          /* "+5 min" badge that follows the pointer */
+  --z-sticky: 20;             /* sticky banners inside scroll areas */
+  --z-bar: 30;                /* app bar, mobile thumb zone */
+  --z-popover: 40;            /* menus */
+  --z-toast: 50;
+  --z-dialog: 60;
+
+  /* ================================================================
+   * 11. Focus ring (visible on every surface, incl. selected blue)
+   *     Apply as: outline: var(--focus-width) solid var(--focus-color);
+   *               outline-offset: var(--focus-offset);
+   * ================================================================ */
+  --focus-color: #ffd43b;     /* 13.4:1 on bg */
+  --focus-width: 3px;
+  --focus-offset: 2px;
+  --focus-ring: 0 0 0 var(--focus-offset) var(--c-bg), 0 0 0 calc(var(--focus-offset) + var(--focus-width)) var(--focus-color);
+
+  /* ================================================================
+   * 12. Motion (set to 0 under prefers-reduced-motion, below)
+   * ================================================================ */
+  --dur-instant: 80ms;        /* hover, press */
+  --dur-fast: 140ms;          /* chips, toggles */
+  --dur-base: 220ms;          /* sheets, banners */
+  --dur-slow: 360ms;          /* dialogs */
+  --dur-pulse: 1600ms;        /* voice "listening" ring (loop) */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ================================================================
+   * 13. Touch targets
+   * ================================================================ */
+  --touch-min: 48px;          /* every tappable thing */
+  --touch-live: 72px;         /* mobile Hold/Release and Next */
+  --touch-live-desktop: 64px; /* desktop live controls */
+
+  /* ================================================================
+   * 14. Timeline geometry (desktop editor)
+   * ================================================================ */
+  --tl-px-per-min: 4;         /* unitless; 1-minute snap = 4 px at default zoom */
+  --tl-ruler-w: 64px;         /* time ruler column */
+  --tl-was-w: 18px;           /* "was" lane: dashed baseline outlines */
+  --tl-tab-h: 26px;           /* Start/End handle height (grip + label + time) */
+  --tl-ghost-inset: 36px;     /* preview ghosts sit this far right of the live block */
+  --tl-seam: 2px;             /* gap between adjacent blocks */
+
+  /* ================================================================
+   * 15. Projector (1920 x 1080 reference canvas, read-only room view)
+   *     Pure black ground: projectors show black as "no light".
+   *     Sizes are for 1080p; scale the whole canvas, not the type.
+   * ================================================================ */
+  --proj-bg: #000000;
+  --proj-ink: #ffffff;        /* 21:1 */
+  --proj-ink-2: #c3ccd6;      /* 12.9:1 */
+  --proj-was: #9ea8b3;        /* "was 10:15": 8.7:1 */
+  --proj-accent: #7db8ff;     /* "Now" label */
+  --proj-line: #3a434e;
+  --proj-text-sm: 40px;       /* meta, "was" times */
+  --proj-text-md: 52px;       /* upcoming rows */
+  --proj-text-lg: 72px;       /* Up next title, presenter */
+  --proj-text-xl: 120px;      /* Now title */
+
+  /* ================================================================
+   * 16. C17 presenter strip (1920 x 480 LCD) and signalling LED
+   *     Digits only; colour reinforces the number/word.
+   * ================================================================ */
+  --c17-bg-normal: #000000;
+  --c17-fg-normal: #ffffff;
+  --c17-bg-warn: #ffb000;     /* <= 5 min: black on amber, 11.5:1 */
+  --c17-fg-warn: #000000;
+  --c17-bg-time: #cc1020;     /* TIME: white on red, 5.7:1 */
+  --c17-fg-time: #ffffff;
+  --c17-digits: 380px;        /* on the 1920 x 480 canvas; MM:SS or H:MM:SS */
+  --led-green-dim: #1f9d55;   /* normal: dim, steady */
+  --led-amber: #ffb000;       /* <= 5 min: steady */
+  --led-red: #ff1f1f;         /* TIME: steady (no fast flashing, never the strobe) */
+  --led-off: #22272e;         /* idle, disarmed, light cues disabled */
+}
+
+/* Reduced motion: keep every state change, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-pulse: 0ms;
+  }
+}

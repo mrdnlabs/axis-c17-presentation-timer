@@ -1,0 +1,5 @@
+# Normalize line endings: device scripts and manifests must be LF.
+* text=auto eol=lf
+*.png binary
+*.wav binary
+*.eap binary

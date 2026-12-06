@@ -1,0 +1,28 @@
+# Secrets and device credentials (never commit)
+.env
+.env.*
+!.env.devices.example
+*.pem
+*.key
+
+# Build outputs
+*.eap
+*.o
+/dist/
+/build/out/
+/bin/
+*.exe
+*.test
+coverage.out
+
+# Local runtime data (dev server state, spike reports with device details)
+/localdata/
+/dev-data/
+/spike-reports/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,8 @@
+/* Room view (projector): a 1920 x 1080 reference canvas scaled to the screen.
+   Pure black ground; read-only. Canvas parts live in shared/app.css. */
+html, body { height: 100%; }
+body.roompage { background: #000; overflow: hidden; }
+body.roompage.idle { cursor: none; }
+.rstage { position: fixed; inset: 0; background: #000; }
+.fsbtn { position: fixed; right: 16px; bottom: 16px; z-index: 10; opacity: 0; transition: opacity var(--dur-base); background: rgba(27, 33, 41, .9); }
+body.show-ui .fsbtn, .fsbtn:focus-visible { opacity: 1; }
