@@ -37,7 +37,15 @@ try {
   Write-Host "Uploading $(Split-Path $Eap -Leaf) to $base ..."
   $up = & curl.exe @common -F "packfil=@$Eap;type=application/octet-stream" "$base/axis-cgi/applications/upload.cgi"
   Write-Host "upload.cgi: $up"
-  if ($up -notmatch '^OK') { throw "upload failed: $up" }
+  if ($up -notmatch '^OK') {
+    # The device stops the installed app before it checks the new package, so a
+    # refused upload would leave the show stopped: start the installed version again.
+    $null = & curl.exe @common "$base/axis-cgi/applications/control.cgi?action=start&package=c17timer"
+    $why = ''
+    if ($up -match 'Error:\s*27\b') { $why = ' The vendor ID differs from the installed version (unsigned build -> signed package): remove the app first, which deletes its data; see README "Sign".' }
+    elseif ($up -match 'Error:\s*2\b') { $why = ' Unsigned package refused: use a signed package, or allow unsigned apps on this dev unit.' }
+    throw "upload failed: $up. The installed version was started again.$why"
+  }
   $start = & curl.exe @common "$base/axis-cgi/applications/control.cgi?action=start&package=c17timer"
   if ($start -match 'Error:\s*6') { $start = 'already running (upload restarts the app)' }
   Write-Host "start: $start"

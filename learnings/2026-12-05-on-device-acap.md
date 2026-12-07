@@ -5,8 +5,20 @@ Package: `C17_Presenter_Timer_1_0_0_aarch64.eap` (3.5 MB), built with `axisecp/a
 ## Packaging
 - `acap-build` normalised `schemaVersion` 2.0.0 → **2.2.0**, added `architecture: aarch64`, and injected `compatibleOsVersions.min = 12.11.147` (the SDK's OS) — the floor equals the device's firmware, so SDK 12.11.1 is the right image for this unit; SDK 13.0.0 would refuse it.
 - SDK 12.11 still writes `package.conf`/`param.conf` into the `.eap`; `manifest.json` inside the package is mode 0600 (acap-build's choice; install works).
-- `AllowUnsigned` had to be set to true on this dev unit (approved by the owner on 2026-12-05). **Revert it** (`config.cgi?action=set&name=AllowUnsigned&value=false`) or sign the package before production.
+- `AllowUnsigned` had to be set to true on this dev unit (approved by the owner on 2026-12-05). Since 2026-12-06 the unit runs the signed package, so it can go back to false (`config.cgi?action=set&name=AllowUnsigned&value=false`).
 - `control.cgi?action=start` right after `upload.cgi` answers `Error: 6`: the upload already (re)started the app. Not a failure.
+
+## Signing (2026-12-06)
+- Signed in the ACAP Service Portal (Technology Integration Partner program). Steps:
+  - Register the app; its page lists the application ID and the vendor ID.
+  - Build with `appId`, `vendor`, `vendorId` and `architecture` in the manifest. The portal also lists `appName`, `runMode`, `version` and `compatibleOsVersions` as mandatory.
+  - Upload under **Sign package**. The signed copy downloads automatically as `signed_<name>.eap`. It is the unchanged package with an 849-byte signature appended.
+- The portal had no vendor name on record for the account, and the vendor name `MRDN labs` was accepted.
+- On install the device logs `acapctl: Successfully verified signature`, and `list.cgi` shows `SignatureStatus="Signed"` and the `ApplicationID`.
+- **Changing the vendor ID is not an upgrade.** Installing the signed package over the unsigned build (placeholder vendor ID) fails:
+  - `upload.cgi` answers `Error: 27` ("Vendor ID in manifest does not match the vendor ID of the previous version").
+  - acapmanager has already stopped the running app by then, so it stays stopped until it is started again. `deploy.ps1` now does that.
+  - The fix is remove + install, which deletes `localdata`. Back up `get_config`, `export.csv` and `audit` first, then restore with `set_config` and `set_secret`.
 
 ## Runtime
 - Reverse proxy: four `http` entries (admin/op/view/public) and one **`ws://localhost:2017`** entry (`voice`) to the same loopback port all work. Apache forwards the full URI. SSE streams through without buffering.

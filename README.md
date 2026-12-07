@@ -32,11 +32,26 @@ Use a **dedicated** speaker: the display API supports only one controller, so do
 ./scripts/build-acap.ps1
 ```
 
-Produces `dist/C17_Presenter_Timer_<version>_aarch64.eap` (≈3.5 MB). Options: `-Arch armv7hf`, `-SdkVersion 13.0.0 -UbuntuVersion 26.04`, `-Version 1.2.0`, `-Vendor "Your Org" -VendorId 0123456789` (values from the Axis ACAP Signing Service). The Docker build runs the Go test suite first and fails if it fails. Equivalent raw command:
+Produces `dist/C17_Presenter_Timer_<version>_aarch64.eap` (≈3.5 MB). Options: `-Arch armv7hf`, `-SdkVersion 13.0.0 -UbuntuVersion 26.04`, `-Version 1.2.0`, `-Vendor "Your Org" -VendorId 0a1b2c3d4e -AppId 123456` (for signing, see below). The Docker build runs the Go test suite first and fails if it fails. Equivalent raw command:
 
 ```powershell
 docker build --no-cache --target export --output type=local,dest=dist --build-arg ARCH=aarch64 --build-arg SDK_VERSION=12.11.1 --build-arg VERSION=1.0.0 .
 ```
+
+## Sign
+
+AXIS OS 12 installs only signed apps unless `AllowUnsigned` is on, and AXIS OS 13 requires them.
+
+1. Register the app in the [ACAP Service Portal](https://www.axis.com/partner_pages/compatible_applications/#/applications), which is for Axis Technology Integration Partner members. Others can use the [ACAP Signing Service](https://www.axis.com/support/acap-signing). The app's page lists its application ID and vendor ID. The vendor name must match the one Axis has on record.
+2. Build with those values: `./scripts/build-acap.ps1 -Vendor "Your Org" -VendorId <vendor ID> -AppId <application ID>`.
+3. Upload the `.eap` under **Sign package**. The signed copy downloads as `signed_<name>.eap`: the same package with the signature appended.
+
+A device running an unsigned build refuses the signed package as an upgrade, because the vendor ID differs (`upload.cgi` "Error: 27"). Remove the app first, then install the signed package. Removing the app deletes its data, so save it first:
+- settings: `get_config`, restored with `set_config`;
+- agenda: `export.csv`;
+- audit log: `audit`.
+
+After reinstalling, store the voice key again with `set_secret`.
 
 ## Install
 
@@ -47,7 +62,7 @@ docker build --no-cache --target export --output type=local,dest=dist --build-ar
 ./scripts/deploy.ps1
 ```
 
-The script uploads with `upload.cgi`, starts the app and reads `/local/c17timer/view/api/health`. Or upload the `.eap` in the device web UI under **Apps**.
+The script uploads with `upload.cgi`, starts the app and reads `/local/c17timer/view/api/health`. Or upload the `.eap` in the device web UI under **Apps**. Signed packages are attached to each [GitHub release](https://github.com/mrdnlabs/axis-c17-presentation-timer/releases); install one with `./scripts/deploy.ps1 -Eap <file>` or under **Apps**.
 
 For hands-on testing, load a demo agenda that starts now (one talk already running about seven minutes from its end, then talks, a break, a gap, lightning talks, Q&A and a close; two presenters named Mark). It replaces the schedule and show history, and keeps the armed state. Near midnight the agenda is cut to fit the day, because a slot cannot run past midnight:
 

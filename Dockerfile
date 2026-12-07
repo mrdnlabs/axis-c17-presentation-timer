@@ -27,16 +27,21 @@ RUN set -eu; \
     CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/c17timer ./cmd/c17timer
 
 FROM axisecp/acap-native-sdk:${SDK_VERSION}-${ARCH}-ubuntu${UBUNTU_VERSION} AS package
+ARG ARCH
 ARG VERSION=dev
 ARG VENDOR="Unsigned development build"
 ARG VENDOR_ID=c17d000001
+# Application ID from the ACAP Service Portal; needed only for a package that is
+# going to be signed. Left empty, the appId line is dropped from the manifest.
+ARG APP_ID=
 COPY acap/ /opt/app/
 COPY LICENSE /opt/app/LICENSE
 COPY --from=build /out/c17timer /opt/app/c17timer
 WORKDIR /opt/app
 # Fill manifest placeholders; fix permissions (WSL/Windows sources are 777,
 # which silently prevents the reverse-proxy rules from being created).
-RUN sed -i -e "s/@VERSION@/${VERSION}/" -e "s/@VENDOR@/${VENDOR}/" -e "s/@VENDOR_ID@/${VENDOR_ID}/" manifest.json && \
+RUN if [ -n "${APP_ID}" ]; then sed -i "s/@APP_ID@/${APP_ID}/" manifest.json; else sed -i '/"appId": "@APP_ID@"/d' manifest.json; fi && \
+    sed -i -e "s/@VERSION@/${VERSION}/" -e "s/@VENDOR@/${VENDOR}/" -e "s/@VENDOR_ID@/${VENDOR_ID}/" -e "s/@ARCH@/${ARCH}/" manifest.json && \
     find . -type f -exec chmod 644 {} + && find . -type d -exec chmod 755 {} + && chmod 755 c17timer
 RUN . /opt/axis/acapsdk/environment-setup* && acap-build --build no-build ./
 

@@ -10,9 +10,11 @@
     "acapPackageConf": {
         "setup": {
             "appName": "c17timer",
+            "appId": "@APP_ID@",
             "friendlyName": "C17 Presenter Timer",
             "vendor": "@VENDOR@",
             "vendorId": "@VENDOR_ID@",
+            "architecture": "@ARCH@",
             "version": "@VERSION@",
             "runMode": "respawn",
             "compatibleOsVersions": [

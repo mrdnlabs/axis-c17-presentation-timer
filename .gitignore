@@ -19,6 +19,7 @@ coverage.out
 /localdata/
 /dev-data/
 /spike-reports/
+/backups/
 
 # Editors / OS
 .vscode/
