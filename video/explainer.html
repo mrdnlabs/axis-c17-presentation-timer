@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C17 Presenter Timer: explainer</title>
+<!-- A 1920 x 1080 animation drawn purely from time: window.renderAt(t) paints the
+     frame at t seconds, so render.mjs can capture it frame by frame. Open it in a
+     browser and add #play to watch it in real time. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0d1014; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #eef2f6; font-feature-settings: "tnum" 1, "lnum" 1; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden;
+    background: radial-gradient(1200px 700px at 12% 0%, #172231 0%, rgba(13,16,20,0) 70%),
+                radial-gradient(1000px 700px at 100% 100%, #131b27 0%, rgba(13,16,20,0) 70%), #0d1014; }
+  .scene { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; visibility: hidden; }
+  .a { position: absolute; }
+  .h1 { font-size: 66px; font-weight: 800; letter-spacing: -0.015em; }
+  .cap { font-size: 34px; color: #b8c1cc; line-height: 1.35; }
+  .card { background: #141920; border: 1px solid #2c3542; border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  .chip { position: absolute; display: inline-flex; align-items: center; gap: 12px; padding: 12px 24px; border-radius: 999px;
+    font-size: 28px; font-weight: 700; background: #4c9dff; color: #04111f; box-shadow: 0 12px 30px rgba(0,0,0,.5); white-space: nowrap; }
+  .mono { font-family: "Cascadia Mono", Consolas, monospace; }
+  .c17 { position: absolute; background: #1e2228; border: 2px solid #3a414a; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+  .c17 .lcd { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #000; }
+  .c17 .txt { white-space: nowrap; font-weight: 800; letter-spacing: -0.01em; line-height: 1; }
+  .c17 .led { background: #22272e; }
+  .state { position: absolute; top: 0; height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 26px; border-radius: 16px;
+    background: #141920; border: 1px solid #2c3542; font-size: 26px; font-weight: 600; color: #b8c1cc; white-space: nowrap; }
+  .sw { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #46525f; }
+  .bubble { position: absolute; padding: 20px 28px; border-radius: 28px; font-size: 32px; line-height: 1.3; display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+  .me { background: #4c9dff; color: #04111f; font-weight: 600; border-bottom-right-radius: 8px; }
+  .bot { background: #1b2129; border: 1px solid #2c3542; color: #eef2f6; border-bottom-left-radius: 8px; }
+  .who { position: absolute; font-size: 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8e99a6; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 26px; border-radius: 14px; font-size: 26px; font-weight: 700; }
+  .tile { position: absolute; width: 520px; height: 400px; padding: 44px; }
+  .tile .ic { width: 84px; height: 84px; border-radius: 22px; display: flex; align-items: center; justify-content: center; margin-bottom: 34px; }
+  .tile .tt { font-size: 40px; font-weight: 800; margin-bottom: 16px; }
+  .tile .tb { font-size: 29px; color: #b8c1cc; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+'use strict';
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const backOut = (k) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
+const env = (t, a, b, fi = 0.5, fo = 0.5) => Math.min(prog(t, a, a + fi), 1 - prog(t, b - fo, b));
+const mmss = (s) => { s = Math.max(0, Math.ceil(s - 1e-9)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const px = (n) => n + 'px';
+function el(parent, tag, cls, style = {}, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  Object.assign(e.style, style);
+  if (html != null) e.innerHTML = html;
+  parent.appendChild(e);
+  return e;
+}
+function place(e, x, y, w, h) { e.style.left = px(x); e.style.top = px(y); if (w != null) e.style.width = px(w); if (h != null) e.style.height = px(h); return e; }
+function rise(e, k, dy = 30) { const q = easeOut(clamp(k)); e.style.opacity = q; e.style.transform = `translateY(${(1 - q) * dy}px)`; }
+const svg = (body, size = 40, extra = '') => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${body}</svg>`;
+const ICON = {
+  mic: '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3.5"/>',
+  spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
+  display: '<rect x="3" y="5" width="18" height="11" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  code: '<path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M13.5 4l-3 16"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+  speaker: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><circle cx="12" cy="14" r="3.5"/><path d="M9 6.5h6"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+  laptop: '<rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 19h20"/>',
+};
+const FF = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M2.5 6l8.5 6-8.5 6zM12.5 6l8.5 6-8.5 6z"/></svg>';
+
+// ---------- the C17 device, as the app's moderator mirror draws it ----------
+const C17 = {
+  normal: { fg: '#FFFFFF', bg: '#000000', led: 'green' },
+  warning: { fg: '#000000', bg: '#FFB000', led: 'amber' },
+  time: { fg: '#FFFFFF', bg: '#C8102E', led: 'red' },
+  break: { fg: '#FFFFFF', bg: '#1F3A5F', led: '' },
+};
+const LED = { green: ['#1f9d55', 'rgba(31,157,85,.55)'], amber: ['#ffb000', 'rgba(255,176,0,.6)'], red: ['#ff1f1f', 'rgba(255,31,31,.65)'] };
+function makeC17(parent, x, y, w) {
+  const k = w / 600; // the moderator mirror is 600 px wide
+  const dev = el(parent, 'div', 'c17');
+  place(dev, x, y, w);
+  Object.assign(dev.style, { borderRadius: px(20 * k), padding: `${12 * k}px ${12 * k}px ${2 * k}px` });
+  const lcdW = w - 24 * k - 4;
+  const lcd = el(dev, 'div', 'lcd', { width: px(lcdW), height: px(lcdW / 4), borderRadius: px(6 * k) });
+  const txt = el(lcd, 'span', 'txt');
+  const led = el(dev, 'div', 'led', { height: px(10 * k), margin: `${10 * k}px 16% ${10 * k}px`, borderRadius: px(5 * k) });
+  const base = (380 * lcdW) / 1920, maxW = (1840 * lcdW) / 1920;
+  let sig = '';
+  return {
+    dev,
+    paint(text, state) {
+      const s = C17[state] || C17.normal;
+      lcd.style.background = s.bg;
+      txt.style.color = s.fg;
+      if (text + '|' + state !== sig) {
+        sig = text + '|' + state;
+        txt.textContent = text;
+        txt.style.fontSize = px(base);
+        const wNow = txt.offsetWidth;
+        if (wNow > maxW) txt.style.fontSize = px((base * maxW) / wNow);
+      }
+      const l = LED[s.led];
+      led.style.background = l ? l[0] : '#22272e';
+      led.style.boxShadow = l ? `0 0 ${18 * k}px ${3 * k}px ${l[1]}` : 'none';
+    },
+  };
+}
+
+// ---------- timeline ----------
+const SCENES = [
+  { id: 'title', a: 0, b: 5.5 },
+  { id: 'c17', a: 5.0, b: 16.5 },
+  { id: 'flow', a: 16.0, b: 24.5 },
+  { id: 'desk', a: 24.0, b: 36.0 },
+  { id: 'views', a: 35.5, b: 43.0 },
+  { id: 'voice', a: 42.5, b: 54.5 },
+  { id: 'device', a: 54.0, b: 60.0 },
+  { id: 'end', a: 59.5, b: 65.0 },
+];
+const DURATION = 65;
+const stage = document.getElementById('stage');
+const S = {};
+for (const s of SCENES) S[s.id] = el(stage, 'div', 'scene');
+const fade = el(stage, 'div', 'a', { left: 0, top: 0, width: '1920px', height: '1080px', background: '#000', opacity: 0 });
+function heading(p, title, caption) {
+  const h = el(p, 'div', 'a h1', { left: '120px', top: '78px' }, title);
+  const c = caption == null ? null : el(p, 'div', 'a cap', { left: '122px', top: '166px', width: '1640px' }, caption);
+  return { h, c };
+}
+function drawHeading(hd, u) { rise(hd.h, prog(u, 0.15, 0.85), 24); if (hd.c) rise(hd.c, prog(u, 0.35, 1.05), 18); }
+
+// ---------- 1. title ----------
+const t1 = {
+  dev: makeC17(S.title, 410, 140, 1100),
+  title: el(S.title, 'div', 'a', { left: 0, top: '590px', width: '1920px', textAlign: 'center', fontSize: '116px', fontWeight: 800, letterSpacing: '-0.025em' }, 'C17 Presenter Timer'),
+  sub: el(S.title, 'div', 'a cap', { left: 0, top: '748px', width: '1920px', textAlign: 'center', fontSize: '42px' }, 'Keeps every talk on time with an AXIS C17 network display speaker.'),
+  tag: el(S.title, 'div', 'a', { left: 0, top: '930px', width: '1920px', textAlign: 'center', fontSize: '26px', color: '#8e99a6', letterSpacing: '.16em', textTransform: 'uppercase', fontWeight: 700 }, 'MRDN labs &nbsp;·&nbsp; open source'),
+};
+function drawTitle(u) {
+  const kd = prog(u, 0.1, 1.0);
+  t1.dev.dev.style.opacity = easeOut(kd);
+  t1.dev.dev.style.transform = `scale(${lerp(0.9, 1, backOut(kd))})`;
+  t1.dev.paint(mmss(300 - Math.floor(u)), 'normal');
+  rise(t1.title, prog(u, 0.5, 1.3), 40);
+  rise(t1.sub, prog(u, 0.9, 1.7), 30);
+  rise(t1.tag, prog(u, 1.4, 2.2), 20);
+}
+
+// ---------- 2. what the presenter sees ----------
+const t2 = { hd: heading(S.c17, 'What the presenter sees', null) };
+t2.dev = makeC17(S.c17, 310, 290, 1300);
+t2.ff = el(S.c17, 'div', 'a', { left: '1356px', top: '236px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '22px', fontWeight: 700, color: '#8e99a6', letterSpacing: '.12em', textTransform: 'uppercase' }, FF + 'Fast-forward');
+t2.caps = [
+  'A big countdown, readable from the stage',
+  'Amber for the last five minutes',
+  'Red TIME when the time is up',
+  'Breaks show when the next talk starts',
+].map((txt) => el(S.c17, 'div', 'a cap', { left: '122px', top: '166px', width: '1640px', color: '#eef2f6', fontSize: '40px', fontWeight: 600 }, txt));
+t2.states = [
+  ['Plenty of time', '#000000'], ['Last 5 minutes', '#FFB000'], ['Time is up', '#C8102E'], ['Break', '#1F3A5F'],
+].map(([label, color]) => el(S.c17, 'div', 'state', {}, `<span class="sw" style="background:${color}"></span>${label}`));
+t2.row = { y: 770 };
+t2.note = el(S.c17, 'div', 'a', { left: 0, top: '880px', width: '1920px', textAlign: 'center', fontSize: '29px', color: '#8e99a6' },
+  'The signal light follows: green, amber, red. Optional quiet chimes at 10, 5 and 1 minute.');
+const T2 = [0, 2.6, 6.4, 8.6, 11.5]; // phase boundaries (scene time)
+function drawC17Scene(u) {
+  drawHeading(t2.hd, u);
+  rise(t2.dev.dev, prog(u, 0.2, 0.9), 30);
+  let text, state, phase;
+  if (u < T2[1]) { phase = 0; state = 'normal'; text = mmss(lerp(630, 301, prog(u, 0.6, T2[1]))); }
+  else if (u < 5.2) { phase = 1; state = 'warning'; text = mmss(lerp(300, 31, prog(u, T2[1], 5.2))); }
+  else if (u < T2[2]) { phase = 1; state = 'warning'; text = mmss(lerp(30, 0, prog(u, 5.2, T2[2] - 0.15))); }
+  else if (u < T2[3]) { phase = 2; state = 'time'; text = 'TIME'; }
+  else { phase = 3; state = 'break'; text = 'BREAK UNTIL 19:53'; }
+  t2.dev.paint(text, state);
+  t2.ff.style.opacity = (phase <= 1 ? 1 : 0) * prog(u, 0.6, 1.0);
+  t2.caps.forEach((c, i) => rise(c, Math.min(prog(u, T2[i] + 0.15, T2[i] + 0.55), 1 - prog(u, T2[i + 1] - 0.05, T2[i + 1] + 0.25)), 16));
+  // state legend, centred under the device
+  const widths = t2.states.map((e) => e.offsetWidth);
+  const gap = 24, total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
+  let x = (1920 - total) / 2;
+  t2.states.forEach((e, i) => {
+    const on = i === phase;
+    e.style.left = px(x); e.style.top = px(t2.row.y);
+    x += widths[i] + gap;
+    const k = prog(u, 0.5 + i * 0.12, 0.9 + i * 0.12);
+    e.style.opacity = easeOut(k) * (on ? 1 : 0.38);
+    e.style.transform = `scale(${on ? 1.06 : 1})`;
+    e.style.borderColor = on ? '#7db8ff' : '#2c3542';
+    e.style.color = on ? '#eef2f6' : '#b8c1cc';
+  });
+  rise(t2.note, prog(u, 1.0, 1.6), 14);
+}
+
+// ---------- 3. one schedule drives everything ----------
+const t3 = { hd: heading(S.flow, 'One schedule drives everything', 'Import the agenda once. The speaker runs it on its own, handoffs and breaks included.') };
+t3.csv = el(S.flow, 'div', 'a card', { padding: '26px 30px' });
+place(t3.csv, 80, 330, 680, 440);
+el(t3.csv, 'div', '', { display: 'flex', alignItems: 'center', gap: '12px', fontSize: '24px', fontWeight: 700, color: '#7db8ff', marginBottom: '16px' }, svg(ICON.file, 30) + 'agenda.csv');
+const CSV = [
+  'start,end,title,presenter',
+  '18:59,19:18,Pipeline review,Jordan Ellis',
+  '19:18,19:38,Live demo: new quoting tool,Mark Johnson',
+  '19:38,19:53,Coffee break,',
+  '19:53,20:23,Customer panel,Mark Silva',
+  '20:31,20:37,Lightning: partner wins,Priya Raman',
+  '20:49,21:19,Open Q&amp;A,',
+  '21:19,21:29,Close and thanks,Avery Lindqvist',
+];
+t3.lines = CSV.map((line, i) => el(t3.csv, 'div', 'mono', { fontSize: '20px', lineHeight: '42px', color: i === 0 ? '#8e99a6' : '#eef2f6', whiteSpace: 'nowrap' }, line));
+t3.hub = el(S.flow, 'div', 'a card', { padding: '30px 32px', borderColor: '#4c9dff', boxShadow: '0 0 0 1px #4c9dff, 0 24px 60px rgba(0,0,0,.45), 0 0 60px rgba(76,157,255,.25)' });
+place(t3.hub, 840, 440, 320, 210);
+el(t3.hub, 'div', '', { color: '#7db8ff', marginBottom: '12px' }, svg(ICON.speaker, 46));
+el(t3.hub, 'div', '', { fontSize: '30px', fontWeight: 800, lineHeight: 1.2 }, 'C17 Presenter Timer');
+el(t3.hub, 'div', '', { fontSize: '24px', color: '#b8c1cc', marginTop: '6px' }, 'app on the speaker');
+const OUT = [
+  { y: 300, title: 'Presenter display', body: 'countdown and signal light' },
+  { y: 520, title: 'Room projector', body: 'Now, Up next, revised times' },
+  { y: 740, title: 'Moderators', body: 'laptop and phone' },
+];
+t3.outs = OUT.map((o, i) => {
+  const card = el(S.flow, 'div', 'a card');
+  place(card, 1250, o.y, 590, 170);
+  if (i === 0) { const m = makeC17(card, 22, 46, 200); m.paint('05:47', 'normal'); }
+  else el(card, 'img', '', { position: 'absolute', left: '22px', top: '31px', width: '192px', height: '108px', borderRadius: '8px', border: '1px solid #2c3542', objectFit: 'cover', objectPosition: 'top left' })
+    .src = i === 1 ? 'assets/projector.png' : 'assets/moderator-desktop.png';
+  el(card, 'div', 'a', { left: '246px', top: '46px', fontSize: '30px', fontWeight: 800, whiteSpace: 'nowrap' }, o.title);
+  el(card, 'div', 'a', { left: '246px', top: '90px', fontSize: '23px', color: '#b8c1cc', whiteSpace: 'nowrap' }, o.body);
+  return card;
+});
+t3.svg = el(S.flow, 'div', 'a', { left: 0, top: 0, width: '1920px', height: '1080px', pointerEvents: 'none' });
+t3.svg.innerHTML = `<svg width="1920" height="1080" viewBox="0 0 1920 1080">
+  <path id="p0" d="M760,545 L840,545" />
+  <path id="p1" d="M1160,545 C1210,545 1200,385 1250,385" />
+  <path id="p2" d="M1160,545 C1210,545 1200,605 1250,605" />
+  <path id="p3" d="M1160,545 C1210,545 1200,825 1250,825" />
+  <circle id="d0" r="7"/><circle id="d1" r="7"/><circle id="d2" r="7"/><circle id="d3" r="7"/>
+</svg>`;
+t3.paths = [0, 1, 2, 3].map((i) => t3.svg.querySelector('#p' + i));
+t3.dots = [0, 1, 2, 3].map((i) => t3.svg.querySelector('#d' + i));
+t3.paths.forEach((p) => { const L = p.getTotalLength(); Object.assign(p.style, { fill: 'none', stroke: '#4c9dff', strokeWidth: '4', strokeLinecap: 'round', strokeDasharray: `${L}`, strokeDashoffset: `${L}` }); p._L = L; });
+t3.dots.forEach((d) => { d.style.fill = '#bfe0ff'; d.style.filter = 'drop-shadow(0 0 8px #4c9dff)'; });
+function drawFlow(u) {
+  drawHeading(t3.hd, u);
+  rise(t3.csv, prog(u, 0.3, 0.9), 30);
+  t3.lines.forEach((l, i) => { l.style.opacity = prog(u, 0.6 + i * 0.16, 0.8 + i * 0.16); });
+  rise(t3.hub, prog(u, 1.9, 2.5), 30);
+  t3.outs.forEach((c, i) => rise(c, prog(u, 2.9 + i * 0.25, 3.5 + i * 0.25), 30));
+  t3.paths.forEach((p, i) => {
+    const k = i === 0 ? prog(u, 1.7, 2.2) : prog(u, 2.6 + (i - 1) * 0.25, 3.3 + (i - 1) * 0.25);
+    p.style.strokeDashoffset = `${p._L * (1 - easeInOut(k))}`;
+    const d = t3.dots[i];
+    const on = prog(u, 3.6, 4.0);
+    const f = ((u * 0.55 + i * 0.27) % 1 + 1) % 1;
+    const pt = p.getPointAtLength(p._L * f);
+    d.setAttribute('cx', pt.x); d.setAttribute('cy', pt.y);
+    d.style.opacity = on * Math.sin(Math.PI * f);
+  });
+}
+
+// ---------- 4. moderator desk ----------
+const DS = 1380 / 1920; // screenshot scale (image is 1920 x 1080: 1600 x 900 css at 1.2)
+const t4 = { hd: heading(S.desk, 'Moderators stay in control', 'Hold, Next and Undo, a timeline you can drag, and a live mirror of the C17.') };
+t4.frame = el(S.desk, 'div', 'a', { borderRadius: '18px', overflow: 'hidden', border: '1px solid #2c3542', background: '#0d1014', boxShadow: '0 40px 100px rgba(0,0,0,.6)' });
+place(t4.frame, 270, 252, 1380, 810);
+el(t4.frame, 'div', '', { height: '34px', background: '#141920', borderBottom: '1px solid #2c3542', display: 'flex', alignItems: 'center', gap: '9px', padding: '0 16px' },
+  '<span style="width:12px;height:12px;border-radius:6px;background:#46525f"></span>'.repeat(3) +
+  '<span style="margin-left:18px;font-size:17px;color:#8e99a6">C17 Presenter Timer &middot; moderator</span>');
+t4.view = el(t4.frame, 'div', '', { position: 'relative', width: '1380px', height: '776px', overflow: 'hidden' });
+t4.inner = el(t4.view, 'div', '', { position: 'absolute', left: 0, top: 0, width: '1380px', height: '776px', transformOrigin: '50% 45%' });
+el(t4.inner, 'img', '', { position: 'absolute', left: 0, top: 0, width: '1380px', height: '776px' }).src = 'assets/moderator-desktop.png';
+t4.spot = el(t4.inner, 'div', '', { position: 'absolute', borderRadius: '14px', border: '4px solid #4c9dff', boxShadow: '0 0 0 3000px rgba(5,8,12,.58), 0 0 40px rgba(76,157,255,.55)' });
+const R = (x, y, w, h, pad = 10) => [x * DS - pad, y * DS - pad, w * DS + 2 * pad, h * DS + 2 * pad];
+const SPOTS = [
+  { from: 1.2, to: 3.6, r: R(600, 194, 720, 228), label: 'Live mirror of the C17', at: 'above' },
+  { from: 4.1, to: 6.3, r: R(38, 474, 1100, 77), label: 'Hold · Next · Undo', at: 'below' },
+  { from: 6.8, to: 8.9, r: R(143, 893, 1251, 90), label: 'Drag a talk, or just its end', at: 'above' },
+  { from: 9.4, to: 11.3, r: R(1438, 946, 426, 59), label: 'Preview, then apply', at: 'aboveRight' },
+];
+SPOTS.forEach((s) => {
+  s.chip = el(t4.inner, 'div', 'chip', {}, s.label);
+});
+function spotRect(u) {
+  for (let i = 0; i < SPOTS.length; i++) {
+    const s = SPOTS[i], n = SPOTS[i + 1];
+    if (u <= s.to || !n) return s.r;
+    if (u < n.from) { const k = easeInOut(prog(u, s.to, n.from)); return s.r.map((v, j) => lerp(v, n.r[j], k)); }
+  }
+  return SPOTS[0].r;
+}
+function drawDesk(u) {
+  drawHeading(t4.hd, u);
+  rise(t4.frame, prog(u, 0.25, 1.0), 40);
+  t4.inner.style.transform = `scale(${lerp(1, 1.035, prog(u, 0.5, 11.8))})`;
+  const r = spotRect(u);
+  Object.assign(t4.spot.style, { left: px(r[0]), top: px(r[1]), width: px(r[2]), height: px(r[3]) });
+  t4.spot.style.opacity = prog(u, 0.95, 1.35) * (1 - prog(u, 11.3, 11.7));
+  SPOTS.forEach((s) => {
+    const c = s.chip, w = c.offsetWidth, h = c.offsetHeight;
+    const [x, y, rw, rh] = s.r;
+    let cx = x, cy = y - h - 14;
+    if (s.at === 'below') cy = y + rh + 14;
+    if (s.at === 'aboveRight') cx = x + rw - w;
+    c.style.left = px(cx); c.style.top = px(cy);
+    rise(c, Math.min(prog(u, s.from + 0.1, s.from + 0.45), 1 - prog(u, s.to - 0.05, s.to + 0.3)), 12);
+  });
+}
+
+// ---------- 5. phone and projector ----------
+const t5 = { hd: heading(S.views, 'Phones and projectors', 'Moderators get a phone layout. The room gets Now, Up next and revised times.') };
+t5.phone = el(S.views, 'div', 'a', { padding: '12px', borderRadius: '54px', background: '#1e2228', border: '2px solid #3a414a', boxShadow: '0 40px 100px rgba(0,0,0,.6)' });
+place(t5.phone, 260, 262, 340, 704);
+el(t5.phone, 'img', '', { display: 'block', width: '312px', height: '676px', borderRadius: '42px' }).src = 'assets/moderator-phone.png';
+t5.proj = el(S.views, 'div', 'a', { padding: '14px', borderRadius: '18px', background: '#1e2228', border: '2px solid #3a414a', boxShadow: '0 40px 100px rgba(0,0,0,.6)' });
+place(t5.proj, 740, 330, 1072, 617);
+el(t5.proj, 'img', '', { display: 'block', width: '1040px', height: '585px', borderRadius: '6px' }).src = 'assets/projector.png';
+t5.l1 = el(S.views, 'div', 'chip', { background: '#232b35', color: '#eef2f6' }, svg(ICON.phone, 28) + 'Moderator phone');
+t5.l2 = el(S.views, 'div', 'chip', { background: '#232b35', color: '#eef2f6' }, svg(ICON.display, 28) + 'Room projector');
+function drawViews(u) {
+  drawHeading(t5.hd, u);
+  place(t5.l1, 430 - t5.l1.offsetWidth / 2, 990);
+  place(t5.l2, 1276 - t5.l2.offsetWidth / 2, 978);
+  const kp = easeOut(prog(u, 0.3, 1.1));
+  t5.phone.style.opacity = kp; t5.phone.style.transform = `translateY(${(1 - kp) * 90}px)`;
+  const kj = easeOut(prog(u, 0.7, 1.5));
+  t5.proj.style.opacity = kj; t5.proj.style.transform = `translateX(${(1 - kj) * 120}px) scale(${lerp(1, 1.02, prog(u, 1.5, 7.5))})`;
+  rise(t5.l1, prog(u, 1.6, 2.1), 14);
+  rise(t5.l2, prog(u, 1.9, 2.4), 14);
+}
+
+// ---------- 6. voice and agents ----------
+const t6 = { hd: heading(S.voice, 'Ask for changes in plain words', 'Voice control with Gemini Live, and an MCP server for AI agents. Edits are previewed, then confirmed.') };
+const RIGHT = 1000; // right edge of the chat column
+t6.who1 = el(S.voice, 'div', 'who', {}, 'Moderator'); place(t6.who1, 0, 304);
+t6.b1 = el(S.voice, 'div', 'bubble me', {}, svg(ICON.mic, 32) + 'Give Mark five more minutes.');
+t6.who2 = el(S.voice, 'div', 'who', {}, 'Voice assistant'); place(t6.who2, 122, 418);
+t6.b2 = el(S.voice, 'div', 'bubble bot', {}, '<span style="color:#7db8ff;display:flex">' + svg(ICON.spark, 30) + '</span>Which Mark: Mark Johnson or Mark Silva?');
+t6.b3 = el(S.voice, 'div', 'bubble me', {}, svg(ICON.mic, 32) + 'Mark Silva.');
+t6.card = el(S.voice, 'div', 'a card', { padding: '26px 30px', borderColor: '#b48cff', boxShadow: '0 0 0 1px #b48cff, 0 24px 60px rgba(0,0,0,.45)' });
+place(t6.card, 122, 650, 860, 250);
+t6.pill = el(t6.card, 'span', '', { display: 'inline-block', padding: '6px 16px', borderRadius: '999px', background: '#b48cff', color: '#170b2e', fontSize: '22px', fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase' }, 'Preview');
+el(t6.card, 'span', '', { marginLeft: '16px', fontSize: '26px', color: '#b8c1cc' }, 'Customer panel &middot; Mark Silva');
+el(t6.card, 'div', '', { fontSize: '38px', fontWeight: 800, marginTop: '18px' }, 'Ends 20:28 instead of 20:23');
+el(t6.card, 'div', '', { fontSize: '27px', color: '#b8c1cc', marginTop: '8px' }, 'Lightning talks still start at 20:31');
+t6.confirm = el(t6.card, 'div', 'a btn', { right: '30px', bottom: '28px', background: '#4c9dff', color: '#04111f' }, 'Confirm');
+t6.done = el(t6.card, 'div', 'a btn', { right: '30px', bottom: '28px', background: '#4fd48d', color: '#04111f' }, svg(ICON.check, 28, 'stroke-width="3"') + 'Applied');
+t6.mcp = el(S.voice, 'div', 'a card', { padding: '28px 32px' });
+place(t6.mcp, 1090, 300, 730, 520);
+el(t6.mcp, 'div', '', { display: 'flex', alignItems: 'center', gap: '12px', fontSize: '24px', fontWeight: 700, color: '#7db8ff', marginBottom: '22px' }, svg(ICON.code, 30) + 'MCP server &middot; for AI agents');
+const MCP = [
+  ['#8e99a6', 'agent &rsaquo; What&rsquo;s on now?'],
+  ['#c9a8ff', 'tool  &nbsp;get_runtime'],
+  ['#eef2f6', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Pipeline review is live, 4 min left.'],
+  ['#eef2f6', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;On schedule. Next: Live demo at 19:18.'],
+  ['#8e99a6', 'agent &rsaquo; Hold the timer.'],
+  ['#c9a8ff', 'tool  &nbsp;set_hold &rarr; held'],
+];
+t6.lines = MCP.map(([color, html]) => el(t6.mcp, 'div', 'mono', { fontSize: '24px', lineHeight: '52px', color, whiteSpace: 'nowrap' }, html));
+function drawVoice(u) {
+  drawHeading(t6.hd, u);
+  const w1 = t6.b1.offsetWidth, w3 = t6.b3.offsetWidth, w2 = t6.b2.offsetWidth;
+  place(t6.b1, RIGHT - w1, 336); place(t6.who1, RIGHT - t6.who1.offsetWidth, 304);
+  place(t6.b2, 122, 450);
+  place(t6.b3, RIGHT - w3, 556);
+  rise(t6.who1, prog(u, 0.5, 0.9), 10); rise(t6.b1, prog(u, 0.6, 1.0), 24);
+  rise(t6.who2, prog(u, 1.8, 2.2), 10); rise(t6.b2, prog(u, 1.9, 2.3), 24);
+  rise(t6.b3, prog(u, 3.1, 3.5), 24);
+  rise(t6.card, prog(u, 4.1, 4.6), 30);
+  const press = prog(u, 6.1, 6.3) * (1 - prog(u, 6.3, 6.5));
+  t6.confirm.style.transform = `scale(${1 - 0.08 * press})`;
+  const ap = prog(u, 6.5, 6.9);
+  t6.confirm.style.opacity = 1 - ap;
+  t6.done.style.opacity = ap;
+  t6.pill.textContent = ap > 0.5 ? 'Applied' : 'Preview';
+  t6.pill.style.background = ap > 0.5 ? '#4fd48d' : '#b48cff';
+  t6.pill.style.color = ap > 0.5 ? '#04111f' : '#170b2e';
+  const bc = ap > 0.5 ? '#4fd48d' : '#b48cff';
+  t6.card.style.borderColor = bc;
+  t6.card.style.boxShadow = `0 0 0 1px ${bc}, 0 24px 60px rgba(0,0,0,.45)`;
+  rise(t6.mcp, prog(u, 7.2, 7.8), 30);
+  t6.lines.forEach((l, i) => rise(l, prog(u, 7.8 + i * 0.55, 8.1 + i * 0.55), 8));
+}
+
+// ---------- 7. runs on the speaker ----------
+const t7 = { hd: heading(S.device, 'Runs on the speaker itself', 'No server to install. Voice is optional, and the only part that needs the internet.') };
+const TILES = [
+  [ICON.speaker, '#7db8ff', 'rgba(76,157,255,.16)', 'An app on the C17', 'The schedule keeps running without a laptop or the internet.'],
+  [ICON.shield, '#4fd48d', 'rgba(79,212,141,.14)', 'Signed by Axis', 'Installs on AXIS OS 12.11, where only signed apps are allowed.'],
+  [ICON.code, '#c9a8ff', 'rgba(180,140,255,.16)', 'Open source', 'MIT licence. Code, docs and the signed package are on GitHub.'],
+];
+t7.tiles = TILES.map(([icon, color, tint, title, body], i) => {
+  const tile = el(S.device, 'div', 'tile card');
+  place(tile, 120 + i * 580, 390);
+  el(tile, 'div', 'ic', { background: tint, color }, svg(icon, 46));
+  el(tile, 'div', 'tt', {}, title);
+  el(tile, 'div', 'tb', {}, body);
+  return tile;
+});
+function drawDevice(u) {
+  drawHeading(t7.hd, u);
+  t7.tiles.forEach((tile, i) => rise(tile, prog(u, 0.5 + i * 0.3, 1.1 + i * 0.3), 40));
+}
+
+// ---------- 8. end card ----------
+const t8 = {
+  dev: makeC17(S.end, 580, 150, 760),
+  title: el(S.end, 'div', 'a', { left: 0, top: '520px', width: '1920px', textAlign: 'center', fontSize: '104px', fontWeight: 800, letterSpacing: '-0.025em' }, 'C17 Presenter Timer'),
+  url: el(S.end, 'div', 'a', { left: 0, top: '668px', width: '1920px', textAlign: 'center', fontSize: '42px', fontWeight: 600, color: '#7db8ff' }, 'github.com/mrdnlabs/axis-c17-presentation-timer'),
+  tag: el(S.end, 'div', 'a', { left: 0, top: '770px', width: '1920px', textAlign: 'center', fontSize: '26px', color: '#8e99a6', letterSpacing: '.16em', textTransform: 'uppercase', fontWeight: 700 }, 'MRDN labs'),
+};
+function drawEnd(u) {
+  const kd = prog(u, 0.2, 1.0);
+  t8.dev.dev.style.opacity = easeOut(kd);
+  t8.dev.dev.style.transform = `scale(${lerp(0.92, 1, backOut(kd))})`;
+  t8.dev.paint('ON TIME', 'normal');
+  rise(t8.title, prog(u, 0.5, 1.3), 34);
+  rise(t8.url, prog(u, 0.9, 1.7), 24);
+  rise(t8.tag, prog(u, 1.3, 2.1), 16);
+}
+
+const DRAW = { title: drawTitle, c17: drawC17Scene, flow: drawFlow, desk: drawDesk, views: drawViews, voice: drawVoice, device: drawDevice, end: drawEnd };
+function draw(t) {
+  for (const s of SCENES) {
+    const first = s === SCENES[0], last = s === SCENES[SCENES.length - 1];
+    const op = Math.min(first ? 1 : prog(t, s.a, s.a + 0.5), last ? 1 : 1 - prog(t, s.b - 0.5, s.b));
+    const on = t >= s.a && t <= s.b && op > 0;
+    S[s.id].style.visibility = on ? 'visible' : 'hidden';
+    S[s.id].style.opacity = on ? op : 0;
+    if (on) DRAW[s.id](t - s.a);
+  }
+  fade.style.opacity = Math.max(1 - prog(t, 0, 0.6), prog(t, DURATION - 0.8, DURATION));
+}
+window.DURATION = DURATION;
+window.renderAt = (t) => { draw(t); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))); };
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => { draw(0); return true; });
+if (location.hash === '#play') window.ready.then(() => { const t0 = performance.now(); const tick = () => { const t = (performance.now() - t0) / 1000; draw(t % DURATION); requestAnimationFrame(tick); }; tick(); });
+</script>
+</body>
+</html>

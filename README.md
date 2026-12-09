@@ -7,6 +7,8 @@ This ACAP runs a live meeting agenda on an AXIS C17 display speaker and keeps th
 - **Room** — a read-only projector page with Now, Up next and revised times.
 - **Agents** — an MCP server exposing the same commands (Claude Code, Claude Desktop, other MCP clients).
 
+Watch the [one-minute explainer video](https://github.com/mrdnlabs/axis-c17-presentation-timer/releases/download/v1.0.0/c17-presenter-timer.mp4).
+
 Requirements: `axis-c17-presenter-timer.md` (SRS). Design decisions: [docs/architecture.md](docs/architecture.md). UX prototype and interaction spec: [design/](design/).
 
 ## How it works
@@ -111,7 +113,7 @@ node --test scripts/test-voice-bridge.mjs     # voice bridge safety rules (no br
 ./bin/c17spike.exe -env .env.devices          # hardware capability spike → spike-reports/
 ```
 
-`-dev` uses a simulator, `./dev-data`, and loopback only; `-dev-users users.json` emulates Apache's per-role Basic auth. Layout: `cmd/` (app, spike), `internal/` (agenda, engine, csvimport, clock, store, config, presenter, device, vapix, server, mcp, voice), `web/static/` (UI, no build step), `acap/` (manifest, settings page), `scripts/`, `docs/`, `learnings/`.
+`-dev` uses a simulator, `./dev-data`, and loopback only; `-dev-users users.json` emulates Apache's per-role Basic auth. Layout: `cmd/` (app, spike), `internal/` (agenda, engine, csvimport, clock, store, config, presenter, device, vapix, server, mcp, voice), `web/static/` (UI, no build step), `acap/` (manifest, settings page), `scripts/`, `docs/`, `learnings/`, `video/` (the explainer video, drawn in JavaScript: `node video/capture.mjs` takes screenshots from the dev server, `node video/render.mjs` renders the MP4; needs Chrome and ffmpeg).
 
 ## Known limitations
 

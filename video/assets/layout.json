@@ -1,0 +1,58 @@
+{
+  "moderator-desktop": {
+    "hold": null,
+    "next": {
+      "x": 341.59375,
+      "y": 395,
+      "w": 297.609375,
+      "h": 64
+    },
+    "undo": null,
+    "mirror": {
+      "x": 500,
+      "y": 162,
+      "w": 600,
+      "h": 189.5
+    },
+    "timeline": {
+      "x": 119,
+      "y": 553,
+      "w": 1042,
+      "h": 928
+    },
+    "viewport": {
+      "w": 1600,
+      "h": 900
+    },
+    "scale": 1.2
+  },
+  "moderator-phone": {
+    "hold": null,
+    "next": {
+      "x": 199,
+      "y": 686.1875,
+      "w": 179,
+      "h": 80.78125
+    },
+    "undo": null,
+    "mirror": null,
+    "timeline": null,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "scale": 2
+  },
+  "projector": {
+    "hold": null,
+    "next": null,
+    "undo": null,
+    "mirror": null,
+    "timeline": null,
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    },
+    "scale": 1
+  }
+}
